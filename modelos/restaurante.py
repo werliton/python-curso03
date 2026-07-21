@@ -39,3 +39,13 @@ class Restaurante:
         quantidade_de_notas = len(self._avaliacao)
         media = round(soma_das_notas / quantidade_de_notas, 1)
         return media
+    
+    def adicionar_item_no_cardapio(self, item):
+        if isinstance(item, ItemCardapio):
+            self._cardapio.append(item)
+
+    def exibir_cardapio(self):
+        print('Nome'.ljust(25),'|', 'Preco','|', 'Descricao','|', 'Tamanho')
+        for i,item in enumerate(self._cardapio, start=1):
+            print('-'*50)
+            print(f'{item._nome.ljust(25)} | {item._preco} | {item._descricao} | {item._tamanho}')
