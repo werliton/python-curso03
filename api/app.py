@@ -1,4 +1,5 @@
 import requests
+import json
 
 url = 'https://guilhermeonrails.github.io/api-restaurantes/restaurantes.json'
 
@@ -38,4 +39,10 @@ if response.status_code == 200:
 else:
     print(f"erro ao buscar dados da api: {response.status_code}")
 
-print(dados_restaurantes["Wendy’s"])
+# salvar os nomes de restaurantes em cada arquivo
+
+for nome_restaurante, dados in dados_restaurantes.items():
+    filename = f'{nome_restaurante}.json'
+
+    with open(filename,'w') as file:
+        json.dump(dados, file, indent=4)
