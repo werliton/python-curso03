@@ -56,3 +56,38 @@ def get_restaurantes(restaurante: str = Query(None)):
         return {
             'Erro': f'{response.status_code} - {response.text}'
         }
+
+@app.get('/api/restaurante/{restaurante}')
+def get_restaurante(restaurante = None):
+    response = requests.get('https://guilhermeonrails.github.io/api-restaurantes/restaurantes.json')
+
+    if response.status_code == 200:
+        dados_json = response.json()
+
+        if restaurante is None:
+            return {
+                "dados": dados_json
+            }
+
+        cardapio = []
+        for item in dados_json:
+            restaurante_nome = item['Company']
+            item_ = item['Item']
+            item_preco = item['price']
+            item_descricao = item['description']
+
+            if restaurante_nome == restaurante:
+                cardapio.append({
+                    'item': item_,
+                    'preco': item_preco,
+                    'descricao': item_descricao
+                })
+
+        return {
+            'restaurante': restaurante,
+            'cardapio': cardapio
+        }
+    else:
+        return {
+            "erro": f'{response.status_code} - {response.text}'
+        }
