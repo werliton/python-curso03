@@ -12,7 +12,7 @@ def hello_world():
     return {'hello': 'world'}
 
 @app.get('/api/restaurantes/')
-def get_restaurantes(restaurante: str = Query(None)):
+def get_restaurantes(restaurante: str = Query(None), skip: int = 0, limit: int = 10):
     """
     Endpoint que exibe os cardapios dos restaurantes
     """
@@ -24,6 +24,7 @@ def get_restaurantes(restaurante: str = Query(None)):
     url = 'https://guilhermeonrails.github.io/api-restaurantes/restaurantes.json'
 
     response = requests.get(url)
+    max_limit = skip + limit
 
     if response.status_code == 200:
         dados_json = response.json()
@@ -31,7 +32,7 @@ def get_restaurantes(restaurante: str = Query(None)):
         # verificar se o paramentro é none
         if restaurante is None:
             return {
-                'dados': dados_json
+                'dados': dados_json[skip:max_limit]
             }
 
         dados_restaurante = []
@@ -49,7 +50,7 @@ def get_restaurantes(restaurante: str = Query(None)):
                     'description': item_description
                 })
         return {
-            'restaurante':restaurante,'cardapio':dados_restaurante
+            'restaurante':restaurante,'cardapio':dados_restaurante[skip:max_limit]
         }
 
     else:
@@ -58,30 +59,28 @@ def get_restaurantes(restaurante: str = Query(None)):
         }
 
 @app.get('/api/restaurante/{restaurante}')
-def get_restaurante(restaurante = None):
+def get_restaurante(restaurante, skip: int = 0, limit: int = 10):
     response = requests.get('https://guilhermeonrails.github.io/api-restaurantes/restaurantes.json')
+    found_items = 0
+    max_limit = skip + limit
 
     if response.status_code == 200:
         dados_json = response.json()
 
-        if restaurante is None:
-            return {
-                "dados": dados_json
-            }
-
         cardapio = []
         for item in dados_json:
-            restaurante_nome = item['Company']
-            item_ = item['Item']
-            item_preco = item['price']
-            item_descricao = item['description']
+            if item.get('Company') == restaurante:
+                if found_items >= skip:
+                    cardapio.append({
+                        'item': item.get('Item'),
+                        'preco': item.get('price'),
+                        'descricao': item.get('description')
+                    })
 
-            if restaurante_nome == restaurante:
-                cardapio.append({
-                    'item': item_,
-                    'preco': item_preco,
-                    'descricao': item_descricao
-                })
+                found_items +=1
+
+                if len(cardapio) == max_limit:
+                    break
 
         return {
             'restaurante': restaurante,
