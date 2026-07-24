@@ -1,7 +1,23 @@
 from fastapi import FastAPI, Query
+from pydantic import BaseModel
 import requests
 
 app = FastAPI()
+
+class Cardapio(BaseModel):
+    item: str
+    price: float
+    description: str
+
+class RestauranteData(BaseModel):
+    restaurante: str
+    cardapio: list[Cardapio]
+
+class ErrorResponse(BaseModel):
+    erro: str
+
+class AllData(BaseModel):
+    dados: list[dict]
 
 @app.get('/api/hello')
 def hello_world():
@@ -12,7 +28,7 @@ def hello_world():
     return {'hello': 'world'}
 
 @app.get('/api/restaurantes/')
-def get_restaurantes(restaurante: str = Query(None), skip: int = 0, limit: int = 10):
+def get_restaurantes(restaurante: str = Query(None), skip: int = 0, limit: int = 10) -> RestauranteData | AllData | ErrorResponse:
     """
     Endpoint que exibe os cardapios dos restaurantes
     """
@@ -31,11 +47,9 @@ def get_restaurantes(restaurante: str = Query(None), skip: int = 0, limit: int =
 
         # verificar se o paramentro é none
         if restaurante is None:
-            return {
-                'dados': dados_json[skip:max_limit]
-            }
+            return AllData(dados=dados_json[skip:max_limit])
 
-        dados_restaurante = []
+        dados_restaurante: list[Cardapio] = []
         # Filtro de dados pelo nome do restaurante via props
         for item in dados_json:
             nome_restaurante = item['Company']
@@ -44,19 +58,14 @@ def get_restaurantes(restaurante: str = Query(None), skip: int = 0, limit: int =
             item_description = item['description']
 
             if nome_restaurante == restaurante:
-                dados_restaurante.append({
-                    'item':item_,
-                    'price': item_price,
-                    'description': item_description
-                })
-        return {
-            'restaurante':restaurante,'cardapio':dados_restaurante[skip:max_limit]
-        }
+                dados_restaurante.append(Cardapio(item=item_, price=item_price, description=item_description))
+
+        return RestauranteData(
+            restaurante=restaurante, cardapio=dados_restaurante[skip:max_limit]
+        )
 
     else:
-        return {
-            'Erro': f'{response.status_code} - {response.text}'
-        }
+        return ErrorResponse(erro=f'{response.status_code} - {response.text}')
 
 @app.get('/api/restaurante/{restaurante}')
 def get_restaurante(restaurante, skip: int = 0, limit: int = 10):
@@ -90,3 +99,19 @@ def get_restaurante(restaurante, skip: int = 0, limit: int = 10):
         return {
             "erro": f'{response.status_code} - {response.text}'
         }
+
+# codigo pythonic
+def obter_cardapio_compacto(restaurante, dados_json, skip=0,limit=10):
+    cardapio_completo = [
+        {
+            'item': item.get('Item'),
+            'preco': item.get('price'),
+            'descricao': item.get('description')
+        }
+        for item in dados_json if item.get('Company') == restaurante
+    ]
+
+    return {
+        'restaurante': restaurante,
+        'cardapio': cardapio_completo[skip:skip+limit]
+    }
